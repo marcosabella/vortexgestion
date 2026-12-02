@@ -1,4 +1,5 @@
 export type ModuloSistema =
+  | "remitos"
   | "caja"
   | "clientes"
   | "proveedores"
@@ -62,6 +63,7 @@ export type ComercioParametrizacion = {
 };
 
 export const MODULOS_SISTEMA: Array<{ key: ModuloSistema; label: string; description: string }> = [
+  { key: "remitos", label: "Remitos E/S", description: "Remitos de entrada y salida con conceptos pendientes y conversión a ventas." },
   { key: "transporte", label: "Vortex Transporte", description: "Auxilio mecánico, transporte de maquinaria, kilómetros, gastos y mantenimiento integrados con Gestión." },
   { key: "utilidades", label: "Utilidades", description: "Billetes del Banco Nación y consultas BCRA: divisas, Central de Deudores y cheques." },
   { key: "caja", label: "Caja diaria", description: "Apertura, movimientos y cierre de caja." },
@@ -113,6 +115,7 @@ export const DEFAULT_PARAMETRIZACION: ComercioParametrizacion = {
       {} as Record<ModuloSistema, boolean>,
     ),
     pedidos_online: false,
+    remitos: false,
     compras: false,
     mercado_pago: true,
     whatsapp: false,

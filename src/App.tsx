@@ -48,6 +48,7 @@ import EditarCliente from "./pages/EditarCliente";
 import NuevoProveedor from "./pages/NuevoProveedor";
 import NuevoProducto from "./pages/NuevoProducto";
 import NuevaVenta from "./pages/NuevaVenta";
+import Remitos from "./pages/Remitos";
 import EditarVenta from "./pages/EditarVenta";
 import NuevoPresupuesto from "./pages/NuevoPresupuesto";
 import EditarPresupuesto from "./pages/EditarPresupuesto";
@@ -305,6 +306,7 @@ function AuthenticatedLayout() {
               <Route path="/productos" element={<ParametrizedRoute modulo="productos"><Productos /></ParametrizedRoute>} />
               <Route path="/productos/nuevo" element={<ParametrizedRoute modulo="productos"><NuevoProducto /></ParametrizedRoute>} />
               <Route path="/ventas" element={<ParametrizedRoute modulo="ventas"><Ventas /></ParametrizedRoute>} />
+              <Route path="/remitos/*" element={<ParametrizedRoute modulo="remitos"><Remitos /></ParametrizedRoute>} />
               <Route path="/pedidos-online" element={<ParametrizedRoute modulo="pedidos_online"><PedidosOnline /></ParametrizedRoute>} />
               <Route path="/mercado-pago" element={<ParametrizedRoute modulo="mercado_pago"><MercadoPago /></ParametrizedRoute>} />
               <Route path="/tienda-online" element={<ParametrizedRoute modulo="pedidos_online"><TiendaOnline /></ParametrizedRoute>} />

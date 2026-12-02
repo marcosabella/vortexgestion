@@ -107,6 +107,7 @@ type GroupKey =
   | "administracion";
 
 const ventasItems: MenuItem[] = [
+  { title: "Remitos E/S", url: "/remitos", icon: ClipboardList, modulo: "remitos" },
   { title: "Ventas", url: "/ventas", icon: ShoppingCart, modulo: "ventas" },
   { title: "Presupuestos", url: "/presupuestos", icon: ClipboardList, modulo: "presupuestos" },
   { title: "Pedidos Online", url: "/pedidos-online", icon: ShoppingBag, modulo: "pedidos_online" },
@@ -231,7 +232,7 @@ const getGroupForPath = (path: string): GroupKey | null => {
   if (path.startsWith("/extintores")) return "extintores";
   if (path.startsWith("/listados")) return "informes";
   if (path.startsWith("/admin")) return "administracion";
-  if (["/ventas", "/presupuestos", "/pedidos-online", "/clientes", "/cuenta-corriente"].some((item) => pathMatches(path, item))) return "ventas";
+  if (["/ventas", "/remitos", "/presupuestos", "/pedidos-online", "/clientes", "/cuenta-corriente"].some((item) => pathMatches(path, item))) return "ventas";
   if (["/compras", "/proveedores"].some((item) => pathMatches(path, item))) return "compras";
   if (pathMatches(path, "/productos")) return "inventario";
   if (["/caja", "/gastos-egresos", "/cheques"].some((item) => pathMatches(path, item))) return "tesoreria";

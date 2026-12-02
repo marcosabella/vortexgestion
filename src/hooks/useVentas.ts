@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import type { RemitosVentaVinculo } from '@/types/remitos';
 import { PagoVenta, Venta, VentaItem } from "@/types/venta";
 import { useToast } from "@/hooks/use-toast";
 import { useComercio } from "@/hooks/useComercio";
@@ -19,6 +20,7 @@ type CrearVentaPayload = {
   idempotencyKey: string;
   mercadoPago?: boolean;
   numeroManual?: string;
+  origenRemitos?: RemitosVentaVinculo[];
 };
 
 const getRpcErrorMessage = (error: unknown) => {
@@ -143,10 +145,10 @@ export const useVentas = ({ ventaId }: { ventaId?: string } = {}) => {
   });
 
   const createVentaMutation = useMutation({
-    mutationFn: async ({ venta, items, pagos = [], idempotencyKey, mercadoPago = false, numeroManual }: CrearVentaPayload) => {
+    mutationFn: async ({ venta, items, pagos = [], idempotencyKey, mercadoPago = false, numeroManual, origenRemitos }: CrearVentaPayload) => {
       // Mercado Pago conserva su alta previa: la venta se crea antes de solicitar
       // el QR y ese flujo no forma parte de la RPC transaccional normal.
-      if (mercadoPago) {
+      if (mercadoPago && !origenRemitos) {
         const { data: ventaData, error: ventaError } = await supabase
           .from("ventas")
           .insert([venta])
@@ -256,7 +258,13 @@ export const useVentas = ({ ventaId }: { ventaId?: string } = {}) => {
         p_porcentaje_recargo: Number(venta.porcentaje_recargo || 0),
         p_monto_recargo: Number(venta.monto_recargo || 0),
       };
-      const { data: ventaData, error: ventaError } = venta.emisor_fiscal_id
+      const { data: ventaData, error: ventaError } = origenRemitos
+        ? await rpcEmisorFiscal<Venta>('registrar_venta_desde_remitos', {
+            p_comercio_id: comercio.id,
+            p_venta: { ...rpcArgs, p_emisor_fiscal_id: venta.emisor_fiscal_id || null, p_numero_comprobante: numeroManual || null },
+            p_origen: origenRemitos,
+          })
+        : venta.emisor_fiscal_id
         ? await rpcEmisorFiscal<Venta>("registrar_venta_emisor_transaccional", { ...rpcArgs, p_emisor_fiscal_id: venta.emisor_fiscal_id, p_numero_comprobante: numeroManual || null })
         : numeroManual
         ? await supabase.rpc("registrar_venta_manual_transaccional", {
@@ -265,7 +273,10 @@ export const useVentas = ({ ventaId }: { ventaId?: string } = {}) => {
           })
         : await supabase.rpc("registrar_venta_transaccional", rpcArgs);
 
-      if (ventaError) throw new Error(getRpcErrorMessage(ventaError));
+      if (ventaError) {
+        if (origenRemitos && ventaError.message.includes('Could not find the function')) throw new Error('Falta aplicar la migración de Nueva venta desde remitos en esta base de datos. No se registró la venta.');
+        throw new Error(getRpcErrorMessage(ventaError));
+      }
       if (!ventaData) throw new Error("La venta no devolvió una confirmación.");
 
       return ventaData;
@@ -276,6 +287,8 @@ export const useVentas = ({ ventaId }: { ventaId?: string } = {}) => {
       queryClient.invalidateQueries({ queryKey: ["cajas-diarias"] });
       queryClient.invalidateQueries({ queryKey: ["productos"] });
       queryClient.invalidateQueries({ queryKey: ["productos-report"] });
+      queryClient.invalidateQueries({ queryKey: ['remitos-es'] });
+      queryClient.invalidateQueries({ queryKey: ['cuenta-corriente'] });
       toast({
         title: "Éxito",
         description: "Venta registrada correctamente",

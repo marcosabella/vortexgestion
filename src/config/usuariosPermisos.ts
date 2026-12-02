@@ -4,6 +4,7 @@ export const accionesUsuario = { consultar: 'Consultar', crear: 'Crear', editar:
 export type AccionUsuario = keyof typeof accionesUsuario;
 export type PermisosUsuario = Partial<Record<ModuloSistema, AccionUsuario[]>>;
 export const catalogoPermisos: Partial<Record<ModuloSistema, AccionUsuario[]>> = {
+  remitos: ['consultar','crear','editar','eliminar','facturar'],
   clientes: ['consultar','crear','editar','eliminar'], proveedores: ['consultar','crear','editar','eliminar'], productos: ['consultar','crear','editar','eliminar'],
   ventas: ['consultar','crear','editar','eliminar','anular','facturar'], presupuestos: ['consultar','crear','editar','eliminar'], compras: ['consultar','crear','editar','eliminar','cobrar'],
   cuenta_corriente: ['consultar','crear','editar','eliminar','cobrar'], caja: ['consultar','crear','editar','eliminar'], gastos_egresos: ['consultar','crear','editar','eliminar','cobrar'],

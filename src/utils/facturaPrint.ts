@@ -10,7 +10,7 @@ import { datosFiscalesVenta } from "@/utils/emisorFiscal";
 import { identidadComercioHtml, telefonoComercioHtml } from "@/utils/comercioEncabezado";
 import { LEYENDA_SISTEMA } from "@/config/marcaSistema";
 
-export type TipoDocumentoImpresion = "venta" | "presupuesto" | "orden_taller";
+export type TipoDocumentoImpresion = "venta" | "presupuesto" | "orden_taller" | "remito";
 export type DatosOrdenImpresion = { orden: TallerOrden; responsable: string };
 
 interface FacturaPrintOptions {
@@ -518,8 +518,9 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
   if (documentType === "venta") { const fiscal = datosFiscalesVenta(venta, comercio, afipConfig); comercio = fiscal.comercio; afipConfig = fiscal.afipConfig; }
   const isPresupuesto = documentType === "presupuesto";
   const isOrden = documentType === "orden_taller";
-  const mostrarMarcaSistema = documentType === "venta" || isPresupuesto;
-  const hasCae = !isPresupuesto && !isOrden && Boolean(venta.cae?.trim());
+  const isRemito = documentType === "remito";
+  const mostrarMarcaSistema = documentType === "venta" || isPresupuesto || isRemito;
+  const hasCae = !isPresupuesto && !isOrden && !isRemito && Boolean(venta.cae?.trim());
   const discriminaIva = discriminaIvaEnComprobante(venta.tipo_comprobante);
   const totalFinal = getVentaTotalFinal(venta);
   const recargoPagos = getTotalRecargoPagos(venta.pagos_venta || []);
@@ -603,14 +604,14 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
         </div>
 
         <div class="header-center">
-          <div class="tipo-letra">${isOrden ? "OT" : isPresupuesto ? "P" : escapeHtml(getTipoComprobanteLetra(venta.tipo_comprobante))}</div>
-          <div class="tipo-codigo">${isPresupuesto || isOrden ? "NO FISCAL" : `COD. ${escapeHtml(CODIGOS_COMPROBANTE[venta.tipo_comprobante] || "000")}`}</div>
+          <div class="tipo-letra">${isRemito ? "R" : isOrden ? "OT" : isPresupuesto ? "P" : escapeHtml(getTipoComprobanteLetra(venta.tipo_comprobante))}</div>
+          <div class="tipo-codigo">${isPresupuesto || isOrden || isRemito ? "NO FISCAL" : `COD. ${escapeHtml(CODIGOS_COMPROBANTE[venta.tipo_comprobante] || "000")}`}</div>
         </div>
 
         <div class="header-right">
-          <div class="factura-titulo">${isOrden ? "ORDEN DE TRABAJO" : isPresupuesto ? "PRESUPUESTO" : escapeHtml(getTipoComprobanteNombre(venta.tipo_comprobante))}</div>
+          <div class="factura-titulo">${isRemito ? "REMITO" : isOrden ? "ORDEN DE TRABAJO" : isPresupuesto ? "PRESUPUESTO" : escapeHtml(getTipoComprobanteNombre(venta.tipo_comprobante))}</div>
           <div class="factura-info">
-            <div class="numero-line"><strong><span class="${isPresupuesto || isOrden ? "presupuesto-numero" : ""}">${isOrden ? escapeHtml(venta.numero_comprobante) : `${escapeHtml(numComprobante.puntoVenta)} - ${escapeHtml(numComprobante.numero)}`}</span></strong></div>
+            <div class="numero-line"><strong><span class="${isPresupuesto || isOrden || isRemito ? "presupuesto-numero" : ""}">${isOrden || isRemito ? escapeHtml(venta.numero_comprobante) : `${escapeHtml(numComprobante.puntoVenta)} - ${escapeHtml(numComprobante.numero)}`}</span></strong></div>
             <div><strong>${isOrden ? 'Fecha de ingreso:' : 'Fecha de Emision:'}</strong> ${escapeHtml(fechaVenta)}</div>
             <div><strong>CUIT:</strong> ${escapeHtml(comercio?.cuit || "N/A")}</div>
             <div><strong>Ingresos Brutos:</strong> ${escapeHtml(comercio?.ingresos_brutos || "N/A")}</div>
@@ -619,7 +620,7 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
         </div>
       </div>
 
-      ${!isOrden ? `<div class="periodo-section">
+      ${!isOrden && !isRemito ? `<div class="periodo-section">
         <div class="periodo-item"><strong>Periodo Facturado Desde:</strong> ${escapeHtml(fechaVenta)} <strong>Hasta:</strong> ${escapeHtml(fechaVenta)}</div>
         <div class="periodo-item"><strong>Fecha de Vto. para el pago:</strong> ${escapeHtml(fechaVenta)}</div>
       </div>` : ''}
@@ -638,7 +639,7 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
         </div>
         <div class="cliente-row">
           <div><strong>Condicion frente al IVA:</strong> ${escapeHtml(clienteCondicionIva || "Consumidor Final")}</div>
-          ${!isOrden ? `<div><strong>Condicion de venta:</strong> ${escapeHtml(getTipoPagoLabel(venta))}</div>` : ''}
+          ${!isOrden && !isRemito ? `<div><strong>Condicion de venta:</strong> ${escapeHtml(getTipoPagoLabel(venta))}</div>` : ''}
         </div>
       </div>
 
@@ -662,7 +663,7 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
             <th style="width: 27%">Producto / Servicio</th>
             <th style="width: 8%">Cantidad</th>
             <th class="ticket-hide" style="width: 9%">U. Medida</th>
-            <th style="width: 12%">${discriminaIva ? "Precio Unit. s/IVA" : "Precio Unitario"}</th>
+            <th style="width: 12%">${discriminaIva || isRemito ? "Precio Unit. s/IVA" : "Precio Unitario"}</th>
             ${discriminaIva ? `<th class="ticket-hide" style="width: 8%">IVA %</th>` : ""}
             <th class="ticket-hide" style="width: 8%">% Bonif</th>
             <th class="ticket-hide" style="width: 8%">Imp. Bonif.</th>
@@ -728,11 +729,11 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
               : ""
           }
           <div class="totales-row total-final">
-            <div class="text-right">Importe Total:</div>
+            <div class="text-right">${isRemito ? "Total sin IVA:" : "Importe Total:"}</div>
             <div class="text-right">$ ${escapeHtml(formatMoney(totalFinal))}</div>
           </div>
         </div>
-        ${isPresupuesto && venta.observaciones?.trim() ? `<div class="presupuesto-observaciones"><strong>Observaciones:</strong> ${escapeHtml(venta.observaciones)}</div>` : ''}
+        ${(isPresupuesto || isRemito) && venta.observaciones?.trim() ? `<div class="presupuesto-observaciones"><strong>Observaciones:</strong> ${escapeHtml(venta.observaciones)}</div>` : ''}
       </div>
 
       ${
@@ -754,7 +755,7 @@ export const buildFacturaPrintBody = ({ venta, comercio, afipConfig, qrDataUrl =
               </div>
             </div>
           `
-          : isPresupuesto
+          : isRemito ? '<div class="disclaimer-full">DOCUMENTO NO VÁLIDO COMO FACTURA. Importes sin IVA.</div>' : isPresupuesto
           ? `
             <div class="disclaimer-full">
               Presupuesto no fiscal. No genera movimientos de stock hasta su confirmacion como venta.
@@ -773,7 +774,7 @@ export const buildFacturaPrintHtml = (options: FacturaPrintOptions, htmlOptions:
   <html>
     <head>
       <meta charset="utf-8" />
-      <title>${options.documentType === "orden_taller" ? "Orden de trabajo" : options.documentType === "presupuesto" ? "Presupuesto" : "Comprobante"} ${escapeHtml(options.venta.numero_comprobante)}</title>
+      <title>${options.documentType === "remito" ? "Remito" : options.documentType === "orden_taller" ? "Orden de trabajo" : options.documentType === "presupuesto" ? "Presupuesto" : "Comprobante"} ${escapeHtml(options.venta.numero_comprobante)}</title>
       <style>${getFacturaPrintStyles(options.formato)}</style>
       ${options.documentType === "orden_taller" ? `<style>
         .orden-taller.sin-cae { padding-bottom: 0; display: flex; flex-direction: column; }

@@ -1,12 +1,15 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import NuevaVentaRemitos from '@/pages/NuevaVentaRemitos';
 import VentaForm from "@/components/VentaForm";
 import { Button } from "@/components/ui/button";
 
 const NuevaVenta = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [params] = useSearchParams();
   const ordenTrabajoInicial = (location.state as { ordenTrabajoInicial?: { clienteId: string; productos: Array<{ productoId?: string | null; cantidad: number; descripcion?: string | null }> } } | null)?.ordenTrabajoInicial;
 
+  if (params.has('remitos')) return <NuevaVentaRemitos key={location.search} seleccion={params.get('remitos') || ''} comercioId={params.get('comercio') || ''} />;
   return (
     <div className="p-6">
       <div className="mx-auto max-w-6xl space-y-6">

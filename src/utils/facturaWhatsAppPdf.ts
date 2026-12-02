@@ -39,6 +39,11 @@ const waitForImages = async (documentElement: Document) => {
 };
 
 export const buildFacturaWhatsAppPdfFile = async (options: FacturaWhatsAppPdfOptions) => {
+  const filename = `${options.documentType === "presupuesto" ? "presupuesto" : "comprobante"}-${sanitizeFilename(options.venta.numero_comprobante || "venta")}.pdf`;
+  return buildDocumentoWhatsAppPdfFile(buildFacturaPrintHtml(options), filename);
+};
+
+export const buildDocumentoWhatsAppPdfFile = async (html: string, filename: string) => {
   const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import("html2canvas"), import("jspdf")]);
   const iframe = document.createElement("iframe");
   iframe.setAttribute("aria-hidden", "true");
@@ -59,7 +64,7 @@ export const buildFacturaWhatsAppPdfFile = async (options: FacturaWhatsAppPdfOpt
     }
 
     frameDocument.open();
-    frameDocument.write(buildFacturaPrintHtml(options));
+    frameDocument.write(html);
     frameDocument.close();
 
     await waitForImages(frameDocument);
@@ -84,8 +89,6 @@ export const buildFacturaWhatsAppPdfFile = async (options: FacturaWhatsAppPdfOpt
     const contentHeight = pageHeight - PDF_MARGIN_MM * 2;
 
     pdf.addImage(canvas, "PNG", PDF_MARGIN_MM, PDF_MARGIN_MM, contentWidth, contentHeight, undefined, "FAST");
-
-    const filename = `${options.documentType === "presupuesto" ? "presupuesto" : "comprobante"}-${sanitizeFilename(options.venta.numero_comprobante || "venta")}.pdf`;
 
     return new File([pdf.output("blob")], filename, { type: "application/pdf" });
   } finally {

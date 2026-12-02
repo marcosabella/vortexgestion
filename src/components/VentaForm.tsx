@@ -28,6 +28,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { supabase } from "@/integrations/supabase/client"
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { useVentas } from "@/hooks/useVentas"
 import { usePresupuestos } from "@/hooks/usePresupuestos"
 import { useClientes } from "@/hooks/useClientes"
@@ -47,6 +48,7 @@ import { buildFacturaWhatsAppPdfFile } from "@/utils/facturaWhatsAppPdf"
 import { enviarComprobantePorWhatsApp } from "@/hooks/useWhatsAppComprobante"
 import { Trash2, Plus, Search, QrCode } from "lucide-react"
 import { PagosVentaManager } from "@/components/PagosVentaManager"
+import type { RemitosVentaOrigen } from '@/types/remitos'
 
 const ventaSchema = z.object({
   numero_comprobante: z.string().min(1, "Número de comprobante requerido"),
@@ -73,12 +75,14 @@ type VentaFormData = z.infer<typeof ventaSchema>;
 type VentaFormProps = {
   venta?: Venta | null
   onSuccess: () => void
+  onCancel?: () => void
+  remitosInicial?: RemitosVentaOrigen
   showTitle?: boolean
   modo?: "venta" | "presupuesto"
   ordenTrabajoInicial?: { clienteId: string; productos: Array<{ productoId?: string | null; cantidad: number; descripcion?: string | null }> }
 }
 
-type VentaItemDraft = Omit<VentaItem, "id" | "venta_id" | "created_at" | "updated_at">;
+type VentaItemDraft = Omit<VentaItem, "id" | "venta_id" | "created_at" | "updated_at"> & { remito_item_id?: string; remito_version?: number };
 
 const formatDateTimeLocalInput = (value?: string | null) => {
   const date = value ? new Date(value) : new Date()
@@ -88,6 +92,10 @@ const formatDateTimeLocalInput = (value?: string | null) => {
 }
 
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100
+const observacionesRemitos = (numeros: number[]) => {
+  const unicos = [...new Set(numeros)].sort((a, b) => a - b)
+  return unicos.length ? `${unicos.length === 1 ? 'Remito asociado' : 'Remitos asociados'} N° ${unicos.join(', ')}` : ''
+}
 
 const normalizeNumeroComprobante = (value: string) => value.replace(/\s/g, "")
 
@@ -149,7 +157,7 @@ const calcularTotalesVenta = (
   }
 }
 
-const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = true, modo = "venta", ordenTrabajoInicial }) => {
+const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, onCancel, showTitle = true, modo = "venta", ordenTrabajoInicial, remitosInicial }) => {
   const { toast } = useToast()
   const { createVentaAsync, updateVenta, isCreating, isUpdating } = useVentas()
   const { status: mercadoPagoStatus, run: runMercadoPago, isWorking: mercadoPagoWorking } = useMercadoPago()
@@ -179,7 +187,7 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
         venta_items(*, producto:productos(cod_producto, descripcion, precio_venta, porcentaje_iva), variante:producto_variantes(color:producto_colores(nombre), talle:producto_talles(nombre))),
         pagos_venta(*)
       `).eq("id", ventaId).maybeSingle()
-      if (error || !ventaCompleta || !(ventaCompleta as any).cliente?.telefono) return
+      if (error || !ventaCompleta || !(ventaCompleta as unknown as Venta).cliente?.telefono) return
 
       const ventaWhatsApp = ventaCompleta as unknown as Venta
       let qrDataUrl = ""
@@ -255,7 +263,7 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
     }
   }, [venta, multipleCuit, emisorFiscalId, emisoresQuery.data])
   const mercadoPagoData = mercadoPagoStatus.data || {}
-  const mercadoPagoCajas = mercadoPagoData.cajas || []
+  const mercadoPagoCajas = React.useMemo(() => mercadoPagoData.cajas || [], [mercadoPagoData.cajas])
   const mercadoPagoHabilitado = !esPresupuesto && !venta
 
   useEffect(() => {
@@ -269,11 +277,11 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
   }, [qrCobro, mercadoPagoStatus])
 
   const operacionQr = qrCobro
-    ? (mercadoPagoData.operaciones || []).find((operacion: any) => operacion.id === qrCobro.operacionId)
+    ? (mercadoPagoData.operaciones || []).find((operacion: { id: string }) => operacion.id === qrCobro.operacionId)
     : null
   const pagoQrAprobado = operacionQr?.estado === "aprobado"
   const operacionPendienteVenta = venta?.id
-    ? (mercadoPagoData.operaciones || []).find((operacion: any) =>
+    ? (mercadoPagoData.operaciones || []).find((operacion: { venta_id: string; estado: string }) =>
       operacion.venta_id === venta.id && ["pendiente", "procesando"].includes(operacion.estado)
     )
     : null
@@ -327,6 +335,29 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
     },
   })
 
+  const remitosCargados = useRef(false)
+  useEffect(() => {
+    if (!remitosInicial || venta || remitosCargados.current || comercio?.id !== remitosInicial.comercioId) return
+    const items: VentaItemDraft[] = remitosInicial.items.map(item => {
+      const precio = Math.round((item.precio_neto * (1 + item.iva / 100) + Number.EPSILON) * 10000) / 10000
+      const base = { cantidad: Number(item.cantidad), precio_unitario: precio, porcentaje_iva: Number(item.iva), porcentaje_descuento: 0, monto_descuento: 0, porcentaje_recargo: 0, monto_recargo: 0 }
+      return { ...base, ...calcularItemVenta(base), producto_id: null, descripcion_manual: item.concepto, codigo_manual: `RE/S-${item.numero}`, remito_item_id: item.id, remito_version: item.version }
+    })
+    setVentaItems(items)
+    form.setValue('cliente_id', remitosInicial.clienteId)
+    form.setValue('cliente_nombre', remitosInicial.clienteNombre)
+    form.setValue('observaciones', observacionesRemitos(remitosInicial.items.map(item => item.numero)))
+    remitosCargados.current = true
+  }, [remitosInicial, venta, comercio?.id, form])
+
+  const actualizarConceptoRemito = (index: number, cambios: Partial<VentaItemDraft>) => {
+    setVentaItems(prev => prev.map((item, i) => {
+      if (i !== index || !item.remito_item_id) return item
+      const nuevo = { ...item, ...cambios }
+      return { ...nuevo, ...calcularItemVenta(nuevo) }
+    }))
+  }
+
   useEffect(() => {
     if (venta || !ordenTrabajoInicial || !clientes.length) return
     const cliente = clientes.find((item) => item.id === ordenTrabajoInicial.clienteId)
@@ -343,7 +374,7 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
     setVentaItems(items)
     const totals = calcularTotalesVenta(items)
     form.reset({ ...form.getValues(), cliente_id: cliente.id, cliente_nombre: `${cliente.nombre} ${cliente.apellido}`, ...totals, observaciones: "Generada desde orden de trabajo finalizada." })
-  }, [venta, ordenTrabajoInicial, clientes, productos])
+  }, [venta, ordenTrabajoInicial, clientes, productos, form])
 
   const watchTipoComprobante = form.watch("tipo_comprobante")
   const discriminaIva = discriminaIvaEnComprobante(watchTipoComprobante)
@@ -617,10 +648,10 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
     setVariantesProducto([])
     void (async () => {
       try {
-        const { data, error } = await (supabase as any).from("producto_variantes").select("id, stock, producto_colores(nombre), producto_talles(nombre)").eq("producto_id", producto.id).order("created_at")
+        const { data, error } = await (supabase as unknown as SupabaseClient).from("producto_variantes").select("id, stock, producto_colores(nombre), producto_talles(nombre)").eq("producto_id", producto.id).order("created_at")
         if (request !== variantesRequest.current) return
         if (error) throw error
-        setVariantesProducto((data || []).map((variante: any) => ({ id: variante.id, stock: Number(variante.stock), color: variante.producto_colores?.nombre, talle: variante.producto_talles?.nombre })))
+        setVariantesProducto(((data || []) as unknown as Array<{ id: string; stock: number; producto_colores: { nombre: string } | null; producto_talles: { nombre: string } | null }>).map(variante => ({ id: variante.id, stock: Number(variante.stock), color: variante.producto_colores?.nombre, talle: variante.producto_talles?.nombre })))
         setEstadoVariantes("listo")
       } catch (error) {
         if (request !== variantesRequest.current) return
@@ -735,10 +766,20 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
   }
   const eliminarProducto = (index: number) => {
     const nuevosItems = ventaItems.filter((_, i) => i !== index)
+    if (remitosInicial) {
+      const numeros = (items: VentaItemDraft[]) => remitosInicial.items.filter(origen => items.some(item => item.remito_item_id === origen.id)).map(item => item.numero)
+      if (form.getValues('observaciones') === observacionesRemitos(numeros(ventaItems))) {
+        form.setValue('observaciones', observacionesRemitos(numeros(nuevosItems)))
+      }
+    }
     setVentaItems(nuevosItems)
   }
 
   const abrirFinalizacion = async () => {
+    if (remitosInicial && ventaItems.some(item => item.remito_item_id && item.precio_unitario <= 0)) {
+      toast({ title: 'Completar precios de remitos', description: 'Complete los precios en cero antes de continuar.', variant: 'destructive' })
+      return
+    }
     if (!esPresupuesto && !venta) {
       if (usaNumeracionManual) {
         const numeroManual = form.getValues("numero_comprobante")
@@ -785,6 +826,14 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
 
   const onSubmit = async (data: VentaFormData) => {
     if (isCreating || isUpdating) return
+    if (remitosInicial && (comercio?.id !== remitosInicial.comercioId || data.cliente_id !== remitosInicial.clienteId || !ventaItems.some(item => item.remito_item_id))) {
+      toast({ title: 'Revisar remitos', description: 'La venta debe conservar el comercio, el cliente y al menos un concepto seleccionado.', variant: 'destructive' })
+      return
+    }
+    if (remitosInicial && ventaItems.some(item => item.remito_item_id && (!Number.isFinite(item.precio_unitario) || item.precio_unitario <= 0 || !item.descripcion_manual?.trim()))) {
+      toast({ title: 'Completar conceptos de remitos', description: 'Cargá un precio mayor a cero y una descripción para cada concepto antes de registrar la venta.', variant: 'destructive' })
+      return
+    }
     if (multipleCuit && !venta && !emisorSeleccionado) {
       toast({ title: "Seleccione un emisor fiscal activo", description: emisoresQuery.error?.message || "Configurá el CUIT y su punto de venta antes de guardar.", variant: "destructive" })
       return
@@ -891,7 +940,8 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
           : await createVentaAsync({
               venta: ventaData,
               items: itemsGuardar,
-              pagos: pagosConfirmados,
+              pagos: remitosInicial ? pagosVenta : pagosConfirmados,
+              origenRemitos: remitosInicial ? itemsGuardar.flatMap((item, posicion) => item.remito_item_id ? [{ id: item.remito_item_id, version: item.remito_version!, posicion }] : []) : undefined,
               idempotencyKey: idempotencyKeyRef.current ?? (idempotencyKeyRef.current = crypto.randomUUID()),
               mercadoPago: Boolean(pagoMercadoPago),
               numeroManual:
@@ -993,7 +1043,7 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {TIPOS_COMPROBANTE.map((tipo) => (
+                        {TIPOS_COMPROBANTE.filter(tipo => !remitosInicial || !tipo.value.startsWith('nota_')).map((tipo) => (
                           <SelectItem key={tipo.value} value={tipo.value}>
                             {tipo.label}
                           </SelectItem>
@@ -1070,7 +1120,8 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
                         <Button
                           type="button"
                           variant="outline"
-                          onClick={() => setClienteSearchOpen(true)}
+                            disabled={Boolean(remitosInicial)}
+                            onClick={() => setClienteSearchOpen(true)}
                         >
                           <Search className="h-4 w-4 mr-2" />
                           Buscar
@@ -1384,7 +1435,7 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
                           <TableHead className="text-right">Precio Unit. IVA incl.</TableHead>
                           <TableHead className="text-right">Desc.</TableHead>
                           <TableHead className="text-right">Rec.</TableHead>
-                          {discriminaIva && <TableHead className="text-right">IVA %</TableHead>}
+                          {(discriminaIva || remitosInicial) && <TableHead className="text-right">IVA %</TableHead>}
                           {discriminaIva && <TableHead className="text-right">Subtotal neto</TableHead>}
                           <TableHead className="text-right">Total</TableHead>
                           <TableHead className="w-[50px]"></TableHead>
@@ -1395,13 +1446,13 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
                           return (
                             <TableRow key={index}>
                               <TableCell>
-                                {getItemDescripcion(item)}
+                                {item.remito_item_id ? <Input aria-label={`Concepto de remito ${index + 1}`} value={item.descripcion_manual || ''} onChange={e => actualizarConceptoRemito(index, { descripcion_manual: e.target.value })} /> : getItemDescripcion(item)}
                               </TableCell>
-                              <TableCell className="text-right">{item.cantidad}</TableCell>
-                              <TableCell className="text-right">${item.precio_unitario.toFixed(2)}</TableCell>
+                              <TableCell className="text-right">{item.remito_item_id ? <Input aria-label={`Cantidad de remito ${index + 1}`} className="ml-auto h-9 w-24 text-right" type="number" min="0.001" step="0.001" value={item.cantidad} onChange={e => actualizarConceptoRemito(index, { cantidad: Number(e.target.value) })} /> : item.cantidad}</TableCell>
+                              <TableCell className="text-right">{item.remito_item_id ? <Input aria-label={`Precio con IVA de remito ${index + 1}`} className="ml-auto h-9 w-32 text-right" type="number" min="0.0001" step="0.0001" value={item.precio_unitario} onChange={e => actualizarConceptoRemito(index, { precio_unitario: Number(e.target.value) })} /> : `$${item.precio_unitario.toFixed(2)}`}</TableCell>
                               <TableCell className="text-right">${Number(item.monto_descuento || 0).toFixed(2)}</TableCell>
                               <TableCell className="text-right">${Number(item.monto_recargo || 0).toFixed(2)}</TableCell>
-                              {discriminaIva && <TableCell className="text-right">{item.porcentaje_iva}%</TableCell>}
+                              {(discriminaIva || remitosInicial) && <TableCell className="text-right">{item.remito_item_id ? <Input aria-label={`IVA de remito ${index + 1}`} className="ml-auto h-9 w-24 text-right" type="number" min="0" max="100" step="0.01" value={item.porcentaje_iva} onChange={e => actualizarConceptoRemito(index, { porcentaje_iva: Number(e.target.value) })} /> : `${item.porcentaje_iva}%`}</TableCell>}
                               {discriminaIva && <TableCell className="text-right">${item.subtotal.toFixed(2)}</TableCell>}
                               <TableCell className="text-right font-semibold">${item.total.toFixed(2)}</TableCell>
                               <TableCell>
@@ -1493,7 +1544,7 @@ const VentaForm: React.FC<VentaFormProps> = ({ venta, onSuccess, showTitle = tru
 
             {/* Botones de acción */}
             <div className="flex gap-4 justify-end">
-              <Button type="button" variant="cancel" onClick={onSuccess}>
+              <Button type="button" variant="cancel" onClick={onCancel || onSuccess}>
                 Cancelar
               </Button>
               <Button
