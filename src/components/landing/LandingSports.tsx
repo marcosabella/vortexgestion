@@ -10,7 +10,7 @@ const features = [
 
 const sportsClients = [
   { name: "Pádel Center", logo: "/landing/padel-center.png" },
-  { name: "Pura Vida", logo: "/landing/pura-vida.png" },
+  { name: "R24 Pádel", logo: "/landing/r24-padel.png" },
 ];
 
 export function LandingSports() {

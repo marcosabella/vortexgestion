@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { LandingContactForm } from "@/components/landing/LandingContactForm";
 import { LandingClients } from "@/components/landing/LandingClients";
 import { LandingModules } from "@/components/landing/LandingModules";
+import { LandingOnlineStore } from "@/components/landing/LandingOnlineStore";
 
 const features = [
   {
@@ -72,9 +73,10 @@ const Index = () => {
             <span className="text-lg font-semibold">VORTEX</span>
           </a>
 
-          <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
+          <nav className="hidden items-center gap-4 text-sm font-medium text-slate-600 md:flex lg:gap-7">
             <a href="#funciones" className="hover:text-slate-950">Funciones</a>
             <a href="#modulos" className="hover:text-slate-950">Módulos</a>
+            <a href="#tienda-online" className="hover:text-slate-950">Tienda online</a>
             <a href="#clientes" className="hover:text-slate-950">Clientes</a>
             <a href="#precios" className="hover:text-slate-950">Precios</a>
             <a href="#contacto" className="hover:text-slate-950">Contacto</a>
@@ -189,6 +191,7 @@ const Index = () => {
       </section>
 
       <LandingModules />
+      <LandingOnlineStore />
       <LandingClients />
 
       <section id="precios" className="border-b border-slate-200 bg-gradient-to-br from-slate-50 via-cyan-50 to-emerald-50 py-20">
@@ -283,6 +286,7 @@ const Index = () => {
           <div className="flex flex-col flex-wrap gap-3 text-sm text-slate-300 sm:flex-row sm:items-center sm:gap-6 md:justify-end">
             <a href="#funciones" className="hover:text-white">Funciones</a>
             <a href="#modulos" className="hover:text-white">Módulos</a>
+            <a href="#tienda-online" className="hover:text-white">Tienda online</a>
             <a href="#clientes" className="hover:text-white">Clientes</a>
             <a href="#precios" className="hover:text-white">Precios</a>
             <a href="#contacto" className="hover:text-white">Contacto</a>
