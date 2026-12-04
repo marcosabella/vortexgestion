@@ -45,6 +45,8 @@ import { apicolaGruposDisponibles } from "@/config/apicolaNavigation";
 import { useIsAppAdmin } from "@/hooks/useAdminComercios";
 import { useCampoAccess } from "@/hooks/useCampoAccess";
 import { useComercio } from "@/hooks/useComercio";
+import { registroLandingHabilitado } from "@/config/registroLanding";
+import { useMembresiaLanding } from "@/hooks/useMembresiaLanding";
 import { useRestauranteAcceso } from "@/hooks/useRestauranteUsuarios";
 import { useComercioParametrizacion } from "@/hooks/useComercioParametrizacion";
 import { useNotificaciones } from "@/hooks/useNotificaciones";
@@ -268,7 +270,11 @@ export function AppSidebar() {
   const enabledComprasItems = comprasItems.filter((item) => isModuloEnabled(item.modulo));
   const enabledInventarioItems = inventarioItems.filter((item) => isModuloEnabled(item.modulo));
   const enabledTesoreriaItems = tesoreriaItems.filter((item) => isModuloEnabled(item.modulo));
-  const enabledConfiguracionItems = configuracionItems.filter((item) => isModuloEnabled(item.modulo));
+  const membresiaLanding = useMembresiaLanding();
+  const enabledConfiguracionItems = [
+    ...configuracionItems,
+    ...(membresiaLanding.data?.membresias.some(m => m.comercio_id === comercio?.id) ? [{ title: "Mi membresía", url: "/mi-membresia", icon: CalendarDays }] : []),
+  ].filter((item) => isModuloEnabled(item.modulo));
   const enabledCampoItems = campoItems.filter((item) => (!item.adminOnly || campoAccess.isAdmin) && (item.url !== '/campo/operadores' || usuarioAccess.data?.admin));
   const pedidosSinVer = notificaciones.filter((notificacion) => {
     const metadata = notificacion.metadata;
@@ -454,7 +460,7 @@ export function AppSidebar() {
               {parametrizacion.modulos.extintores && renderCollapsibleGroup("extintores", "Extintores", Flame, extintoresItems)}
               {parametrizacion.modulos.listados && renderCollapsibleGroup("informes", "Informes", FileText, listadosItems)}
               {renderCollapsibleGroup("configuracion", "Configuración", Settings, enabledConfiguracionItems)}
-              {isAdmin && renderCollapsibleGroup("administracion", "Administración", Shield, adminItems)}
+              {isAdmin && renderCollapsibleGroup("administracion", "Administración", Shield, [...adminItems, ...(registroLandingHabilitado ? [{ title: "Membresías de la landing", url: "/admin/membresias-landing", icon: CalendarDays }] : [])])}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

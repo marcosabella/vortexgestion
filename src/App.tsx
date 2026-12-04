@@ -30,6 +30,10 @@ import { useEffect, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ModuloSistema } from "@/config/parametrizacion";
 import Index from "./pages/Index";
+import RegistroComercio from "./pages/RegistroComercio";
+import MiMembresia from "./pages/MiMembresia";
+import AdminMembresiasLanding from "./pages/AdminMembresiasLanding";
+import { LandingMembershipGate } from "@/components/landing/LandingMembershipGate";
 import Login from "./pages/Login";
 import Clientes from "./pages/Clientes";
 import Proveedores from "./pages/Proveedores";
@@ -334,6 +338,8 @@ function AuthenticatedLayout() {
               <Route path="/seguridad" element={<ParametrizedRoute modulo="seguridad"><Seguridad /></ParametrizedRoute>} />
               <Route path="/notificaciones" element={<Notificaciones />} />
               <Route path="/admin" element={<AdminComercios />} />
+              <Route path="/admin/membresias-landing" element={<AdminMembresiasLanding />} />
+              <Route path="/admin/membresias-landing/:comercioId/editar" element={<AdminMembresiasLanding editar />} />
               <Route path="/admin/comercios/:comercioId/editar" element={<AdminComercioEditar />} />
               <Route path="/admin/comercios/externos/nuevo" element={<AdminComercioExterno />} />
               <Route path="/admin/comercios/externos/:externoId" element={<AdminComercioExterno />} />
@@ -439,10 +445,12 @@ const App = () => (
             <Route path="/terminos" element={<TermsOfService />} />
             <Route path="/eliminacion-de-datos" element={<DataDeletion />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/registro-comercio" element={<RegistroComercio />} />
+            <Route path="/mi-membresia" element={<MiMembresia />} />
             <Route path="/restaurante-terminal" element={<RestauranteTerminal />} />
             <Route path="/carta/mesa/:qr" element={<RestauranteCarta />} />
             <Route path="/login/:comercioId" element={<Login />} />
-            <Route path="/*" element={<AuthenticatedLayout />} />
+            <Route path="/*" element={<LandingMembershipGate><AuthenticatedLayout /></LandingMembershipGate>} />
           </Routes>
         </BrowserRouter>
       </TooltipProvider>

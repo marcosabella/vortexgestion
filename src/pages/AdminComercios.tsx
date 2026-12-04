@@ -572,7 +572,7 @@ export default function AdminComercios() {
                   return (
                     <TableRow key={comercio.id}>
                       <TableCell className="tabular-nums">{index + 1}</TableCell>
-                      <TableCell className="font-medium">{comercio.nombre_comercio}</TableCell>
+                      <TableCell className="font-medium">{comercio.nombre_comercio}{comercio.origen_alta === "landing" && <Link className="mt-1 block text-xs text-primary underline" to="/admin/membresias-landing">Alta desde la landing · Membresía automática</Link>}</TableCell>
                       <TableCell>{formatLastAccess(comercio.usuario?.last_sign_in_at)}</TableCell>
                       <TableCell>{comercio.fecha_ingreso_sistema ? new Date(`${comercio.fecha_ingreso_sistema}T00:00:00`).toLocaleDateString("es-AR") : "-"}</TableCell>
                       <TableCell>{comercio.membresia_vigente_hasta ? new Date(`${comercio.membresia_vigente_hasta}T00:00:00`).toLocaleDateString("es-AR") : null}</TableCell>

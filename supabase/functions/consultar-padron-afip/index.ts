@@ -3,7 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.0';
 import { resolverConfiguracionFiscal } from '../_shared/emisor-fiscal.ts';
 import forge from 'https://esm.sh/node-forge@1.3.1';
 import { parseConstanciaInscripcion, soapFaultMessage } from './padron.ts';
-import { getAuthorizedComercioId } from './autorizacion.ts';
+import { getAuthorizedComercioId, autorizarPadronLanding } from './autorizacion.ts';
 import { obtenerTicketWsaaCacheado } from '../_shared/wsaa-cache.ts';
 
 const corsHeaders = {
@@ -522,8 +522,11 @@ Deno.serve(async (req) => {
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    const { cuit, comercioId, altaComercio } = await req.json();
-    const authorizedComercioId = await getAuthorizedComercioId(req, supabase, comercioId, altaComercio === true);
+    const { cuit, comercioId, altaComercio, registroLanding } = await req.json();
+    const landing = registroLanding === true
+      ? await autorizarPadronLanding(req, supabase, String(cuit || '').replace(/\D/g, '')) : null;
+    const authorizedComercioId = landing?.comercioId ?? await getAuthorizedComercioId(req, supabase, comercioId, altaComercio === true);
+    const soloOficial = altaComercio === true || registroLanding === true;
 
     if (!cuit) {
       throw new Error('CUIT es requerido');
@@ -544,7 +547,7 @@ Deno.serve(async (req) => {
 
     // El alta administrativa necesita datos oficiales, incluido el período de actividad.
     // No sustituir una consulta fallida por un padrón alternativo incompleto.
-    if (altaComercio === true && (!afipConfig?.certificado_crt || !afipConfig?.certificado_key)) {
+    if (soloOficial && (!afipConfig?.certificado_crt || !afipConfig?.certificado_key)) {
       throw new Error('Para consultar el padrón oficial, configurá un certificado ARCA activo en un comercio propio del administrador y seleccioná ese comercio.');
     }
 
@@ -580,6 +583,10 @@ Deno.serve(async (req) => {
         console.log('Situación AFIP:', datosPersona.situacionAfip);
         console.log('Nombre:', datosPersona.nombre);
         
+        if (landing) {
+          const { error: guardarError } = await supabase.from('landing_padron_consultas').update({ datos: datosPersona }).eq('id', landing.consultaId);
+          if (guardarError) throw new Error('No se pudo guardar la consulta de padrón');
+        }
         return new Response(
           JSON.stringify({
             success: true,
@@ -592,7 +599,7 @@ Deno.serve(async (req) => {
         console.error('=== ERROR EN WEBSERVICE OFICIAL ===');
         console.error('Error:', errorMessage);
         errorOficial = errorMessage;
-        if (altaComercio === true) throw new Error(`No se pudo consultar el padrón oficial de ARCA: ${errorMessage.replace(' Este mensaje no indica si la factura tiene CAE.', '')}`);
+        if (soloOficial) throw new Error(`No se pudo consultar el padrón oficial de ARCA: ${errorMessage.replace(' Este mensaje no indica si la factura tiene CAE.', '')}`);
         // Continuar con fallback
       }
     } else {

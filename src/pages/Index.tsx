@@ -19,6 +19,7 @@ import { LandingContactForm } from "@/components/landing/LandingContactForm";
 import { LandingClients } from "@/components/landing/LandingClients";
 import { LandingModules } from "@/components/landing/LandingModules";
 import { LandingOnlineStore } from "@/components/landing/LandingOnlineStore";
+import { LandingRegistration } from "@/components/landing/LandingRegistration";
 
 const features = [
   {
@@ -244,6 +245,7 @@ const Index = () => {
         </div>
       </section>
 
+      <LandingRegistration />
       <section id="contacto" className="bg-white py-20">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
           <div>

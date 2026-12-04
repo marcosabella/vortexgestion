@@ -5,6 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ComercioParametrizacion, normalizeParametrizacion } from "@/config/parametrizacion";
 
 export interface AdminComercio {
+  origen_alta?: "landing" | "administrativa";
   id: string;
   activo: boolean;
   nombre_comercio: string;

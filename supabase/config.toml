@@ -59,3 +59,9 @@ verify_jwt = false
 
 [functions.usuarios-comercio]
 verify_jwt = false
+
+[functions.landing-membresias]
+verify_jwt = false
+
+[functions.landing-membresias-tareas]
+verify_jwt = false

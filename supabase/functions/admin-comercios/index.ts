@@ -103,6 +103,12 @@ async function getAdminUserId(req: Request, supabase: any): Promise<string> {
 
 async function listComercios(supabase: any) {
   await sincronizarMembresiasVencidas(supabase);
+  let landingIds = new Set<string>();
+  if (Deno.env.get('LANDING_REGISTRO_ENABLED') === 'true') {
+    const { data, error } = await supabase.from('landing_membresias').select('comercio_id');
+    if (error) throw error;
+    landingIds = new Set((data || []).map((m: { comercio_id: string }) => m.comercio_id));
+  }
   const { data: comercios, error } = await supabase
     .from('comercio')
     .select('*')
@@ -133,6 +139,7 @@ async function listComercios(supabase: any) {
 
     return {
       ...comercio,
+      origen_alta: landingIds.has(comercio.id) ? 'landing' : 'administrativa',
       membresia_vencida: Boolean(comercio.membresia_vigente_hasta && comercio.membresia_vigente_hasta < new Date().toISOString().slice(0, 10)),
       usuario: mainMembership
         ? {
@@ -158,7 +165,14 @@ async function sincronizarMembresiasVencidas(supabase: any) {
     .lt('membresia_vigente_hasta', today);
 
   if (error) throw error;
+  const landingIds = new Set<string>();
+  if (Deno.env.get('LANDING_REGISTRO_ENABLED') === 'true') {
+    const { data, error: landingError } = await supabase.from('landing_membresias').select('comercio_id');
+    if (landingError) throw landingError;
+    for (const m of data || []) landingIds.add(m.comercio_id);
+  }
   for (const comercio of vencidos || []) {
+    if (landingIds.has(comercio.id)) continue;
     await setAccess(supabase, comercio.id, false);
   }
 }
@@ -503,6 +517,11 @@ async function setAccess(supabase: any, comercioId: string, enabled: boolean) {
 }
 
 async function renovarMembresia(supabase: any, comercioId: string, fechaIngresoSistema: string, membresiaVigenteHasta?: string | null) {
+  if (Deno.env.get('LANDING_REGISTRO_ENABLED') === 'true') {
+    const { data, error } = await supabase.from('landing_membresias').select('comercio_id').eq('comercio_id', comercioId).maybeSingle();
+    if (error) throw error;
+    if (data) throw new Error('Este comercio se registró desde la landing. Administrá su membresía desde Membresías de la landing.');
+  }
   if (!comercioId || !fechaIngresoSistema) {
     throw new Error('La fecha de pago o alta es requerida');
   }
