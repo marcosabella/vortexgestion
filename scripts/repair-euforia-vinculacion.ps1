@@ -1,5 +1,5 @@
 ﻿param(
-  [ValidateSet('Diagnostico','Preflight','Estructura','Reparacion','Verificar','DiagnosticarStock386','RepararStock386')][string]$Paso = 'Diagnostico',
+  [ValidateSet('Diagnostico','Preflight','Estructura','Reparacion','Verificar','DiagnosticarStock386','RepararStock386','DiagnosticarStock395390','RepararStock395')][string]$Paso = 'Diagnostico',
   [string]$CheckoutHash,
   [string]$RegistroHash,
   [string]$PedidoId
@@ -42,6 +42,8 @@ $euforiaProject = (Get-Content -LiteralPath 'supabase/.temp/project-ref' -Raw).T
 if ($euforiaProject -ne 'zhtqkygjvaaizbdwwsbi') { throw 'Proyecto inesperado.' }
 try {
   $euforiaQuery = switch ($Paso) {
+    'RepararStock395' { [IO.File]::ReadAllText((Join-Path (Get-Location) 'docs/sql/reparar-stock-euforia-395.sql')) }
+    'DiagnosticarStock395390' { [IO.File]::ReadAllText((Join-Path (Get-Location) 'docs/sql/diagnosticar-stock-euforia-395-390.sql')) }
     'RepararStock386' { [IO.File]::ReadAllText((Join-Path (Get-Location) 'docs/sql/reparar-stock-euforia-386.sql')) }
     'DiagnosticarStock386' {
       @'
