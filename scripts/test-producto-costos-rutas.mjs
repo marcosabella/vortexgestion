@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+const bundle = await build({ entryPoints: ['src/config/usuariosPermisos.ts'], bundle: true, write: false, platform: 'node', format: 'esm' });
+const { puedeAbrirRuta } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+const acceso = { activo: true, admin: false, configurado: true, permisos: { productos: ['consultar'] } };
+assert.equal(puedeAbrirRuta(acceso, '/productos'), true);
+assert.equal(puedeAbrirRuta(acceso, '/productos/costos'), false);
+assert.equal(puedeAbrirRuta(acceso, '/productos/costos/historial'), true);
+assert.equal(puedeAbrirRuta(acceso, '/productos/costos/historial/operacion'), true);
+assert.equal(puedeAbrirRuta(acceso, '/productos/articulo/historial'), true);
+assert.equal(puedeAbrirRuta({ ...acceso, permisos: { productos: ['consultar', 'editar'] } }, '/productos/costos'), true);
+assert.equal(puedeAbrirRuta({ ...acceso, activo: false }, '/productos/costos'), false);
+assert.equal(puedeAbrirRuta({ ...acceso, permisos: {} }, '/productos/costos/historial'), false);
+console.log('OK rutas de costos: actualizar requiere editar; historiales requieren consultar; usuarios inactivos o sin permisos quedan bloqueados.');

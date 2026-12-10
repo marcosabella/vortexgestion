@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Edit, Trash2, Plus, Printer, X } from "lucide-react";
+import { Edit, Trash2, Plus, Printer, X, History } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -174,7 +174,7 @@ export const ProductosList = () => {
   return (
     <Card>
       <CardHeader>
-        <div className="flex justify-between items-center">
+        <div className="flex flex-wrap gap-3 justify-between items-center">
           <CardTitle>Lista de Productos</CardTitle>
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <Button asChild variant="new">
@@ -206,7 +206,7 @@ export const ProductosList = () => {
           />
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-0">
         {error && <p role="alert" className="text-destructive">No se pudieron cargar los productos. Volvé a cargar el listado.</p>}
         <div className="overflow-x-auto" aria-busy={isFetching || isSearching}>
           <Table>
@@ -221,7 +221,7 @@ export const ProductosList = () => {
                 <TableHead>Precio Venta</TableHead>
                 <TableHead>Stock</TableHead>
                 <TableHead>Moneda</TableHead>
-                <TableHead>Acciones</TableHead>
+                <TableHead className="sticky right-0 bg-background">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -262,8 +262,9 @@ export const ProductosList = () => {
                         {producto.tipo_moneda === 'USD_BLUE' ? 'USD Blue' : producto.tipo_moneda}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="sticky right-0 bg-background">
                       <div className="flex gap-2">
+                        <Button asChild variant="outline" size="sm" title="Historial de precios"><Link to={`/productos/${producto.id}/historial`} aria-label={`Historial de precios de ${producto.descripcion}`}><History className="h-4 w-4" /></Link></Button>
                         <AjusteStockDialog productoId={producto.id} descripcion={producto.descripcion} />
                         <Button
                           variant="outline"

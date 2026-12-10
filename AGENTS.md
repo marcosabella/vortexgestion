@@ -83,6 +83,14 @@ No ejecutar comandos que escriban artefactos, inicien despliegues o alteren serv
 - No modificar archivos ajenos al alcance solicitado sin autorizacion.
 - Preservar los cambios existentes del usuario y revisar `git status` y `git diff` antes de entregar.
 
+## Ayuda funcional
+
+- Cada cambio de funcionalidad, flujo, permiso visible, ruta o modulo debe incluir la revision y actualizacion de su ayuda contextual en la misma entrega.
+- Mantener `src/config/moduleHelp.ts` y los catalogos que utiliza alineados con las pantallas reales: nombres del menu, campos, acciones, pasos, permisos y restricciones. No anunciar funciones futuras como disponibles ni conservar instrucciones de etapas superadas.
+- Los nuevos modulos y pantallas operativas deben resolver una guia correspondiente, no la ayuda generica del sistema. Las altas, ediciones y detalles pueden compartir la guia de su flujo cuando describa correctamente sus acciones.
+- La ayuda debe usar lenguaje para el cliente/comercio, sin detalles de implementacion que no necesite para operar. Las secciones Funciones principales, Como utilizarlo y Recomendaciones deben iniciar contraidas.
+- Verificar cobertura y resolucion de rutas con `node scripts/test-module-help.mjs`. Esta comprobacion no reemplaza contrastar el contenido con la funcionalidad modificada y revisar su presentacion.
+
 ## Calidad y linea base
 
 - La linea base previa de ESLint es de 108 errores y 9 advertencias.

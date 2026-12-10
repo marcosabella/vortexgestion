@@ -29,8 +29,8 @@ export function ModuleHelp() {
           <span className="hidden md:inline">Ayuda</span>
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full p-0 sm:max-w-xl">
-        <SheetHeader className="border-b bg-muted/30 px-6 py-5 pr-12 text-left">
+      <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
+        <SheetHeader className="shrink-0 border-b bg-muted/30 px-6 py-5 pr-12 text-left">
           <div className="mb-1 flex items-center gap-2 text-sm font-medium text-primary">
             <CircleHelp className="h-4 w-4" /> Ayuda del módulo
           </div>
@@ -39,7 +39,7 @@ export function ModuleHelp() {
         </SheetHeader>
         <ScrollArea
           type="always"
-          className="h-[calc(100vh-145px)]"
+          className="min-h-0 flex-1"
           scrollbarClassName="w-3 bg-slate-200/80 p-0.5 dark:bg-slate-800"
           thumbClassName="bg-slate-700 hover:bg-slate-900 dark:bg-slate-300 dark:hover:bg-white"
         >
@@ -48,7 +48,7 @@ export function ModuleHelp() {
               <h3 className="mb-2 flex items-center gap-2 font-semibold"><CircleHelp className="h-4 w-4 text-primary" />¿Para qué sirve?</h3>
               <p className="text-sm leading-6 text-muted-foreground">{moduleHelp.purpose}</p>
             </section>
-            <Accordion type="multiple" defaultValue={["features", "steps"]} className="rounded-lg border px-4">
+            <Accordion key={pathname} type="multiple" className="rounded-lg border px-4">
               <AccordionItem value="features">
                 <AccordionTrigger className="gap-3 text-left"><span className="flex items-center gap-2"><ListChecks className="h-4 w-4 text-primary" />Funciones principales</span></AccordionTrigger>
                 <AccordionContent><HelpList items={moduleHelp.features} /></AccordionContent>

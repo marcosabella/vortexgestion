@@ -51,6 +51,9 @@ import NuevoCliente from "./pages/NuevoCliente";
 import EditarCliente from "./pages/EditarCliente";
 import NuevoProveedor from "./pages/NuevoProveedor";
 import NuevoProducto from "./pages/NuevoProducto";
+import ProductoCostos from "./pages/ProductoCostos";
+import ProductoHistorial from "./pages/ProductoHistorial";
+import ProductoCostoOperaciones from "./pages/ProductoCostoOperaciones";
 import NuevaVenta from "./pages/NuevaVenta";
 import Remitos from "./pages/Remitos";
 import EditarVenta from "./pages/EditarVenta";
@@ -309,6 +312,10 @@ function AuthenticatedLayout() {
               <Route path="/compras/cuenta-corriente/:proveedorId" element={<ParametrizedRoute modulo="compras"><CuentaCorrienteProveedorDetalle /></ParametrizedRoute>} />
               <Route path="/productos" element={<ParametrizedRoute modulo="productos"><Productos /></ParametrizedRoute>} />
               <Route path="/productos/nuevo" element={<ParametrizedRoute modulo="productos"><NuevoProducto /></ParametrizedRoute>} />
+              <Route path="/productos/costos" element={<ParametrizedRoute modulo="productos"><ProductoCostos /></ParametrizedRoute>} />
+              <Route path="/productos/costos/historial" element={<ParametrizedRoute modulo="productos"><ProductoCostoOperaciones /></ParametrizedRoute>} />
+              <Route path="/productos/costos/historial/:operacionId" element={<ParametrizedRoute modulo="productos"><ProductoCostoOperaciones /></ParametrizedRoute>} />
+              <Route path="/productos/:id/historial" element={<ParametrizedRoute modulo="productos"><ProductoHistorial /></ParametrizedRoute>} />
               <Route path="/ventas" element={<ParametrizedRoute modulo="ventas"><Ventas /></ParametrizedRoute>} />
               <Route path="/remitos/*" element={<ParametrizedRoute modulo="remitos"><Remitos /></ParametrizedRoute>} />
               <Route path="/pedidos-online" element={<ParametrizedRoute modulo="pedidos_online"><PedidosOnline /></ParametrizedRoute>} />

@@ -33,6 +33,8 @@ import {
   UtensilsCrossed,
   Calculator,
   Hexagon,
+  Percent,
+  History,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
@@ -125,6 +127,8 @@ const comprasItems: MenuItem[] = [
 
 const inventarioItems: MenuItem[] = [
   { title: "Productos", url: "/productos", icon: Package, modulo: "productos" },
+  { title: "Actualización de costos", url: "/productos/costos", icon: Percent, modulo: "productos" },
+  { title: "Historial de actualizaciones", url: "/productos/costos/historial", icon: History, modulo: "productos" },
 ];
 
 const tesoreriaItems: MenuItem[] = [

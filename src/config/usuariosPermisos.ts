@@ -36,6 +36,7 @@ export function recursoRuta(path: string): { modulo: string; accion: AccionUsuar
     : principal === 'compras' ? 'compras' : principal === 'listados' ? ({ 'cuenta-corriente':'cuenta_corriente',caja:'caja','gastos-egresos':'gastos_egresos' }[partes[1]] || partes[1] || 'listados')
       : principal === 'tarjetas' ? 'tarjetas' : principal === 'tienda-online' ? 'pedidos_online' : principal === 'mercado-pago' ? 'mercado_pago' : principal;
   if (!principal || ['seguridad','notificaciones','sin-acceso'].includes(principal)) return null;
+  if (principal === 'productos' && partes[1] === 'costos' && partes.length === 2) return { modulo, accion: 'editar' };
   const accion = partes.includes('nuevo') || partes.includes('nueva') ? 'crear' : partes.includes('editar') ? 'editar' : 'consultar';
   return { modulo, accion };
 }
