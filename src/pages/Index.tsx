@@ -114,7 +114,7 @@ const Index = () => {
               VORTEX reúne las operaciones diarias de tu comercio: productos, proveedores, cuenta corriente,
               bancos, tarjetas, cheques, ARCA y listados para tomar decisiones con información actualizada.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button asChild size="lg">
                 <Link to="/login">
                   Acceder al sistema
@@ -127,6 +127,7 @@ const Index = () => {
                   <Mail className="h-5 w-5" />
                 </a>
               </Button>
+              <LandingRegistration />
             </div>
           </div>
 
@@ -245,7 +246,6 @@ const Index = () => {
         </div>
       </section>
 
-      <LandingRegistration />
       <section id="contacto" className="bg-white py-20">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
           <div>

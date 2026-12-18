@@ -5786,7 +5786,7 @@ export type Database = {
       }
     }
     Enums: {
-      estado_cheque: "en_cartera" | "depositado" | "rechazado" | "endosado"
+      estado_cheque: "en_cartera" | "depositado" | "rechazado" | "endosado" | "emitido" | "negociado"
       migracion_estado:
         | "borrador"
         | "subido"
@@ -5966,7 +5966,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      estado_cheque: ["en_cartera", "depositado", "rechazado", "endosado"],
+      estado_cheque: ["en_cartera", "depositado", "rechazado", "endosado", "emitido", "negociado"],
       migracion_estado: [
         "borrador",
         "subido",

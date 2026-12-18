@@ -362,6 +362,7 @@ function AuthenticatedLayout() {
               <Route path="/admin/comercios/:comercioId/parametrizacion" element={<AdminComercioParametrizacion />} />
               <Route path="/cheques" element={<ParametrizedRoute modulo="cheques"><Cheques /></ParametrizedRoute>} />
               <Route path="/cheques/nuevo" element={<ParametrizedRoute modulo="cheques"><NuevoCheque /></ParametrizedRoute>} />
+              <Route path="/cheques/:id/editar" element={<ParametrizedRoute modulo="cheques"><NuevoCheque /></ParametrizedRoute>} />
               <Route path="/campo" element={<Navigate to="/campo/establecimientos" replace />} />
               <Route path="/apicola" element={<ParametrizedRoute modulo="apicola"><Navigate to="/apicola/resumen" replace /></ParametrizedRoute>} />
               <Route path="/apicola/:vista" element={<ParametrizedRoute modulo="apicola"><Apicola /></ParametrizedRoute>} />

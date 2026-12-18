@@ -21,11 +21,13 @@ const chequeSchema = z.object({
   emisor_cuit: z.string().nullish(),
   cliente_id: z.string().nullish(),
   tipo_cheque: z.enum(['propio', 'tercero']),
-  estado: z.enum(['en_cartera', 'depositado', 'rechazado', 'endosado', 'emitido']),
+  estado: z.enum(['en_cartera', 'depositado', 'rechazado', 'endosado', 'emitido', 'negociado']),
   observaciones: z.string().optional(),
 });
 
-type ChequeFormData = z.infer<typeof chequeSchema>;
+type ChequeFormData = z.infer<typeof chequeSchema> & Pick<Cheque,
+  'numero_cheque' | 'banco_emisor' | 'monto' | 'fecha_emision' | 'fecha_vencimiento' | 'emisor_nombre' | 'estado'
+>;
 
 interface ChequeFormProps {
   cheque?: Cheque;

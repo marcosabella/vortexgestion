@@ -29,7 +29,7 @@ export interface Cheque {
   } | null;
 }
 
-export type EstadoCheque = 'en_cartera' | 'depositado' | 'rechazado' | 'endosado' | 'emitido';
+export type EstadoCheque = 'en_cartera' | 'depositado' | 'rechazado' | 'endosado' | 'emitido' | 'negociado';
 
 export const ESTADOS_CHEQUE: { value: EstadoCheque; label: string }[] = [
   { value: 'en_cartera', label: 'En Cartera' },
@@ -37,4 +37,5 @@ export const ESTADOS_CHEQUE: { value: EstadoCheque; label: string }[] = [
   { value: 'rechazado', label: 'Rechazado' },
   { value: 'endosado', label: 'Endosado' },
   { value: 'emitido', label: 'Emitido' },
+  { value: 'negociado', label: 'Negociado' },
 ];

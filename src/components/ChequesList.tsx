@@ -4,13 +4,11 @@ import { Link } from 'react-router-dom';
 import { useCheques } from '@/hooks/useCheques';
 import { Cheque, ESTADOS_CHEQUE } from '@/types/cheque';
 import { useComercio } from '@/hooks/useComercio';
-import { ChequeForm } from './ChequeForm';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Download, FilterX, Pencil, Printer, Search, Trash2, Plus } from 'lucide-react';
@@ -41,10 +39,8 @@ const providerName = (cheque: Cheque) => cheque.proveedor?.razon_social
   || [cheque.proveedor?.nombre, cheque.proveedor?.apellido].filter(Boolean).join(' ');
 
 export const ChequesList = () => {
-  const { cheques, isLoading, createCheque, updateCheque, deleteCheque } = useCheques();
+  const { cheques, isLoading, deleteCheque } = useCheques();
   const { comercio } = useComercio();
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedCheque, setSelectedCheque] = useState<Cheque | undefined>();
   const [chequeToDelete, setChequeToDelete] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [emisionDesde, setEmisionDesde] = useState('');
@@ -155,21 +151,6 @@ export const ChequesList = () => {
     setOrigen('todos');
   };
 
-  const handleSubmit = (data: Omit<Cheque, 'id' | 'created_at' | 'updated_at' | 'cliente' | 'proveedor'>) => {
-    if (selectedCheque) {
-      updateCheque({ ...data, id: selectedCheque.id });
-    } else {
-      createCheque(data);
-    }
-    setIsDialogOpen(false);
-    setSelectedCheque(undefined);
-  };
-
-  const handleEdit = (cheque: Cheque) => {
-    setSelectedCheque(cheque);
-    setIsDialogOpen(true);
-  };
-
   const handleDelete = (id: string) => {
     deleteCheque(id);
     setChequeToDelete(null);
@@ -181,6 +162,7 @@ export const ChequesList = () => {
       case 'depositado': return 'success';
       case 'rechazado': return 'destructive';
       case 'endosado': return 'secondary';
+      case 'negociado': return 'secondary';
       default: return 'success';
     }
   };
@@ -301,14 +283,17 @@ export const ChequesList = () => {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEdit(cheque)}
-                          disabled={Boolean(cheque.movimiento_proveedor_id)}
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
+                        {cheque.movimiento_proveedor_id ? (
+                          <Button variant="outline" size="icon" disabled aria-label="Editar cheque">
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                        ) : (
+                          <Button asChild variant="outline" size="icon">
+                            <Link to={`/cheques/${cheque.id}/editar`} aria-label="Editar cheque">
+                              <Pencil className="h-4 w-4" />
+                            </Link>
+                          </Button>
+                        )}
                         <Button
                           variant="destructive"
                           size="icon"
@@ -332,24 +317,6 @@ export const ChequesList = () => {
           </Table>
         </div>
       </Card>
-
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>
-              {selectedCheque ? 'Editar Cheque' : 'Registrar Nuevo Cheque'}
-            </DialogTitle>
-          </DialogHeader>
-          <ChequeForm
-            cheque={selectedCheque}
-            onSubmit={handleSubmit}
-            onCancel={() => {
-              setIsDialogOpen(false);
-              setSelectedCheque(undefined);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
 
       <AlertDialog open={!!chequeToDelete} onOpenChange={() => setChequeToDelete(null)}>
         <AlertDialogContent>

@@ -4,13 +4,15 @@
 
 La landing previa está en el commit `ddebcaf` de `master`, enviado a GitHub. La etiqueta anotada `hito-antes-autoregistro-membresias-20261204` apunta a ese mismo commit y también está en GitHub. La implementación posterior se desarrolla en la rama local `feature/alta-landing-membresias`.
 
-No se publicó en Netlify, no se ejecutó la migración en Supabase y no se desplegaron funciones. Netlify no tiene un repositorio conectado para despliegues automáticos. Para descartar esta propuesta se puede volver al hito preservando primero cualquier trabajo pendiente; no se debe ejecutar un reset destructivo sobre cambios locales.
+El frontend se publicó en Netlify el 04/12/2026 por pedido expreso, en https://vortexgestion.netlify.app, despliegue `6b12c2497de0e1edf0e64b8b`. Incluye la landing actualizada y el diseño de registro, manteniendo `VITE_LANDING_REGISTRO_ENABLED=false`: el alta automática, sus accesos y los cobros reales continúan deshabilitados. La página de registro informa que todavía no está habilitado. Se conservaron las cuatro funciones existentes de Netlify, verificando sus hashes, runtimes y modos de invocación; JavaScript y CSS publicados coinciden con el build local por SHA-256. Se comprobaron las rutas de registro, membresía, login, administración, remitos y nueva venta. No se ejecutó la migración ni se desplegaron funciones en Supabase. El deploy anterior es `6b101b0b77fd4756c8ba9dfd`.
+
+El build publicado parte del commit local `c646c92` e incorpora los cambios de diseño y texto pendientes en el árbol de trabajo, incluida la contraseña mínima de ocho caracteres. Netlify no tiene un repositorio conectado para despliegues automáticos. Para descartar esta propuesta se puede volver al hito preservando primero cualquier trabajo pendiente; no se debe ejecutar un reset destructivo sobre cambios locales.
 
 ## Probar el recorrido sin datos reales
 
 Con Vite en desarrollo, abrir `/registro-comercio?demo=1`. En la sesión de implementación se dejó disponible en `http://127.0.0.1:5189/registro-comercio?demo=1`.
 
-1. Ingresar un correo de ejemplo y una contraseña ficticia de 12 caracteres; simular la verificación.
+1. Ingresar un correo de ejemplo y una contraseña ficticia de al menos 8 caracteres; simular la verificación.
 2. Usar el CUIT de ejemplo `30545766678` y pulsar **Simular consulta ARCA**. El nombre y domicilio son ficticios; no se consulta el padrón real.
 3. Completar teléfono, revisar el proporcional y aceptar las condiciones de la simulación.
 4. Registrar y continuar a **Mi membresía**. No se crea ninguna identidad ni comercio remoto.
