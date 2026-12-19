@@ -78,7 +78,7 @@ export const moduleHelpGuides: HelpRoute[] = [
     ['Ingresá a Campo → Partes pendientes.', 'Abrí un parte y verificá los datos de ejecución.', 'Usá la acción de revisión disponible y comprobá el estado final.'],
     ['Revisá lotes, cantidades y recursos antes de confirmar.', 'La revisión requiere el acceso correspondiente al módulo.']),
   guia(['/cuenta-corriente'], 'Cuenta corriente de clientes', 'Consultá deuda, cobros y saldo a favor de cada cliente.',
-    'El detalle reúne movimientos y documentos, permite imputar cobros y generar el recibo correspondiente.',
+    'El detalle reúne movimientos y documentos, permite imputar cobros y generar el recibo correspondiente. Las notas de crédito reducen la deuda; editar un comprobante sin CAE reemplaza su movimiento sin duplicarlo y conserva los cobros registrados.',
     ['Saldos y movimientos por cliente; consulta de documentos pendientes.', 'Cobros con efectivo, transferencia, tarjeta o cheque y combinaciones de medios.', 'Recibos por el importe completo y consulta del saldo posterior.', 'Excedentes de cobro como crédito general del cliente.'],
     ['Abrí el cliente desde Cuenta corriente.', 'Revisá los documentos y seleccioná los que corresponda cobrar.', 'Indicá fecha, medios e importes recibidos y confirmá.', 'Revisá el recibo y el saldo resultante; usá las opciones de impresión disponibles.'],
     ['Si se recibe más que la deuda imputable, el resto queda a favor del cliente.', 'No dupliques un pago ya registrado en una venta.', 'Corregir o eliminar pagos puede estar restringido por sus vínculos y conciliaciones.']),

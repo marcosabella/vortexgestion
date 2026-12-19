@@ -58,7 +58,7 @@ try {
     CREATE FUNCTION public.user_is_comercio_admin(p_id uuid) RETURNS boolean LANGUAGE sql AS $$
       SELECT p_id = nullif(current_setting('app.test_comercio', true), '')::uuid AND current_setting('app.test_admin',true)='on' $$;
     CREATE TYPE tipo_pago AS ENUM ('contado','transferencia','tarjeta','cheque','cta_cte','mercado_pago');
-    CREATE TYPE tipo_comprobante AS ENUM ('recibo_x','factura_a','factura_c');
+    CREATE TYPE tipo_comprobante AS ENUM ('recibo_x','factura_a','factura_c','nota_credito_a','nota_credito_b','nota_credito_c','nota_debito_a','nota_debito_b','nota_debito_c');
     CREATE TABLE comercio(id uuid PRIMARY KEY);
     CREATE TABLE clientes(id uuid PRIMARY KEY, comercio_id uuid, cuit text);
     CREATE TABLE productos(id uuid PRIMARY KEY, comercio_id uuid, stock integer);
@@ -108,6 +108,8 @@ try {
   sql(`CREATE TRIGGER stock_insert AFTER INSERT ON venta_items FOR EACH ROW EXECUTE FUNCTION apply_venta_item_stock();
     CREATE TRIGGER stock_delete AFTER DELETE ON venta_items FOR EACH ROW EXECUTE FUNCTION apply_venta_item_stock();`);
   sql(migration('20261005120000_actualizar_venta_transaccional.sql'));
+  sql(migration('20261030120000_notas_cuenta_corriente_signo.sql'));
+  sql(migration('20261219010000_edicion_notas_sin_duplicar_cuenta_corriente.sql'));
   // Incluye las funciones y el indice reales, cuyos permisos afectan incluso
   // UPDATEs de cabecera. Reproduce el error reportado antes de corregirlo.
   const numbering = migration('20260907150000_ventas_transaccionales_numeracion.sql');
@@ -149,6 +151,19 @@ try {
     check("SELECT count(*)=1 FROM cuenta_corriente WHERE tipo_movimiento='credito'", 'crédito conservado') +
     check("SELECT sum(monto)=200000 FROM cuenta_corriente WHERE tipo_movimiento='debito'", 'débito actualizado'));
   test('Permiso administrador', `SET app.test_admin='off';` + fails(call(), 'ventas_no_disponible') + unchanged);
+  for (const tipo of ['nota_credito_a','nota_credito_b','nota_credito_c','nota_debito_a','nota_debito_b','nota_debito_c']) {
+    const noteHeader = { ...header, tipo_comprobante: tipo };
+    const cuenta = [{ tipo_pago: 'cta_cte', monto: 200000 }];
+    test(`Editar repetidamente ${tipo} conserva un asiento y los cobros`,
+      `INSERT INTO cuenta_corriente(comercio_id,cliente_id,tipo_movimiento,monto,concepto,venta_id)
+       VALUES ('${tenant}','${client}','credito',50000,'pago_transferencia','${sale}');` +
+      call([manual], cuenta, noteHeader) + call([manual], cuenta, noteHeader) +
+      check("SELECT count(*)=1 AND sum(monto)=200000 FROM cuenta_corriente WHERE concepto IN ('nota_credito','nota_debito')", 'un asiento') +
+      check(`SELECT bool_and(tipo_movimiento='${tipo.startsWith('nota_credito') ? 'credito' : 'debito'}') FROM cuenta_corriente WHERE concepto IN ('nota_credito','nota_debito')`, 'signo correcto') +
+      check("SELECT count(*)=1 AND sum(monto)=50000 FROM cuenta_corriente WHERE concepto='pago_transferencia'", 'cobro conservado') +
+      call([manual], [payment], noteHeader) +
+      check("SELECT count(*)=0 FROM cuenta_corriente WHERE concepto IN ('nota_credito','nota_debito')", 'cambio a contado retira asiento'));
+  }
   test('RLS impide edición sin borrar el detalle', `SET app.test_update_denied='on';` + fails(call(), 'ventas_no_disponible') + unchanged);
   test('Venta de otro comercio', fails(call([manual], [payment], header, foreignTenant), 'ventas_no_disponible') + unchanged);
   test('Producto de otro comercio', fails(call([{ ...manual, producto_id: foreignProduct }]), 'ventas_producto_no_disponible') + unchanged);

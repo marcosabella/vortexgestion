@@ -90,6 +90,33 @@ try {
   sql(migration('20261030120000_notas_cuenta_corriente_signo.sql'));
   assert.equal(sql('SELECT tipo_movimiento FROM cuenta_corriente;').trim(),'debito');
   const original=sql('SELECT row_to_json(v) FROM ventas v;');
+  // Caso Fortuna: dos asientos identicos de una unica NC autorizada.
+  sql(`ALTER TABLE cuenta_corriente ADD COLUMN moneda text, ADD COLUMN fecha_movimiento timestamptz;
+    INSERT INTO clientes VALUES ('aa9bb3f9-9ba4-405c-9d32-ad077f550fd2','b1c0f870-5c5d-4a83-965a-8676ea6746fa','AROLDO GERMAN','FORTUNA');
+    INSERT INTO ventas(id,comercio_id,cliente_id,tipo_comprobante,numero_comprobante,fecha_venta,total)
+    VALUES ('94bac394-b9be-42a5-9f60-73a43271791b','b1c0f870-5c5d-4a83-965a-8676ea6746fa',
+      'aa9bb3f9-9ba4-405c-9d32-ad077f550fd2','nota_credito_a','0002-00000111','2026-12-18 21:57:00+00',1650000);
+    INSERT INTO cuenta_corriente(id,comercio_id,cliente_id,venta_id,tipo_movimiento,concepto,monto,moneda,fecha_movimiento)
+    SELECT i.id::uuid,v.comercio_id,v.cliente_id,v.id,'credito','nota_credito',1650000,'ARS',v.fecha_venta
+    FROM ventas v CROSS JOIN (VALUES ('d769823c-6bc7-4c01-9d9c-37ca17873582'),('256baa75-bef7-4f82-ae4d-072f576e76f7')) i(id)
+    WHERE v.id='94bac394-b9be-42a5-9f60-73a43271791b';
+    UPDATE ventas SET cae='12345678901234' WHERE id='94bac394-b9be-42a5-9f60-73a43271791b';`);
+  const fortunaRepair = readFileSync(path.join(repo,'docs/sql/reparar-nc-fortuna-111.sql'),'utf8');
+  const fortunaSale = sql("SELECT row_to_json(v) FROM ventas v WHERE id='94bac394-b9be-42a5-9f60-73a43271791b';");
+  sql("UPDATE ventas SET total=1 WHERE id='94bac394-b9be-42a5-9f60-73a43271791b';");
+  assert.notEqual(command('psql',psqlArgs,fortunaRepair).status,0);
+  assert.equal(sql("SELECT tgenabled FROM pg_trigger WHERE tgname='prevent_authorized_cuenta_corriente_changes';").trim(),'O');
+  sql("UPDATE ventas SET total=1650000 WHERE id='94bac394-b9be-42a5-9f60-73a43271791b';");
+  sql(fortunaRepair); sql(fortunaRepair);
+  assert.equal(sql("SELECT id FROM cuenta_corriente WHERE venta_id='94bac394-b9be-42a5-9f60-73a43271791b';").trim(),'d769823c-6bc7-4c01-9d9c-37ca17873582');
+  assert.equal(sql("SELECT row_to_json(v) FROM ventas v WHERE id='94bac394-b9be-42a5-9f60-73a43271791b';"),fortunaSale);
+  assert.notEqual(command('psql',psqlArgs,"DELETE FROM cuenta_corriente WHERE venta_id='94bac394-b9be-42a5-9f60-73a43271791b';").status,0);
+  // Retira solo la fixture para que el resto de las pruebas conserve su escenario.
+  sql(`ALTER TABLE cuenta_corriente DISABLE TRIGGER prevent_authorized_cuenta_corriente_changes;
+    DELETE FROM cuenta_corriente WHERE venta_id='94bac394-b9be-42a5-9f60-73a43271791b';
+    ALTER TABLE cuenta_corriente ENABLE TRIGGER prevent_authorized_cuenta_corriente_changes;
+    DELETE FROM ventas WHERE id='94bac394-b9be-42a5-9f60-73a43271791b';`);
+  console.log('OK Fortuna: reparacion exacta e idempotente, rechazo ante diferencias y proteccion CAE restaurada.');
   const repair=readFileSync(path.join(repo,'docs/sql/reparar-nc-bruera-bostico.sql'),'utf8');
   sql(repair); sql(repair);
   assert.equal(sql("SELECT tipo_movimiento || ':' || concepto FROM cuenta_corriente;").trim(),'credito:nota_credito');
